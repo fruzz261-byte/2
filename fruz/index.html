@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fruzz — لوحة التحكم السحابية</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0a0a0f; --surface: #12121a; --surface2: #1a1a26; --surface3: #22223a;
+  --border: rgba(255,255,255,0.07); --border2: rgba(255,255,255,0.12);
+  --text: #f0f0f8; --text2: #9090b0; --text3: #5a5a7a;
+  --accent: #6c5ce7; --accent2: #a29bfe; --accent-glow: rgba(108,92,231,0.3);
+  --green: #00d97e; --green-dim: rgba(0,217,126,0.15);
+  --red: #ff5370; --red-dim: rgba(255,83,112,0.15);
+  --yellow: #ffd166; --yellow-dim: rgba(255,209,102,0.15);
+  --fruits: #fd79a8; --sweets: #74b9ff; --chocolate: #fdcb6e; --icecream: #55efc4;
+  --r: 14px; --r2: 10px; --shadow: 0 8px 32px rgba(0,0,0,0.4);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'IBM Plex Sans Arabic', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+/* Sidebar & Main Layout (Based on your preferred Dark Mode UI) */
+.sidebar { position: fixed; right: 0; top: 0; width: 220px; height: 100vh; background: var(--surface); border-left: 1px solid var(--border); display: flex; flex-direction: column; z-index: 100; padding: 28px 0; }
+.logo { padding: 0 20px 24px; border-bottom: 1px solid var(--border); margin-bottom: 16px; }
+.logo-text { font-size: 24px; font-weight: 700; color: var(--text); }
+.logo-text span { color: var(--accent2); }
+.nav-item { display: flex; align-items: center; gap: 10px; padding: 11px 20px; font-size: 13.5px; color: var(--text2); cursor: pointer; transition: all 0.2s; }
+.nav-item.active { background: var(--surface2); color: var(--accent2); border-right: 3px solid var(--accent); }
+.main { margin-right: 220px; padding: 32px; min-height: 100vh; }
+.page { display: none; animation: fadeIn 0.3s ease; }
+.page.active { display: block; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+/* Form & Cards */
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 24px; margin-bottom: 20px; }
+.form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; }
+.form-group { display: flex; flex-direction: column; gap: 6px; }
+label { font-size: 12px; color: var(--text2); font-weight: 500; }
+select, input { background: var(--surface2); border: 1px solid var(--border2); border-radius: var(--r2); color: var(--text); padding: 11px 14px; font-size: 14px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; padding: 12px 20px; border-radius: var(--r2); font-weight: 600; cursor: pointer; border: none; transition: all 0.2s; }
+.btn-primary { background: var(--accent); color: white; width: 100%; margin-top: 15px; }
+.btn-success { background: var(--green-dim); color: var(--green); border: 1px solid rgba(0,217,126,0.3); width: 100%; }
+
+/* Stats & Tables */
+.stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 28px; }
+.stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 20px; }
+.stat-value { font-size: 28px; font-weight: 700; }
+table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+th, td { text-align: right; padding: 13px 14px; border-bottom: 1px solid var(--border); }
+.badge { padding: 4px 10px; border-radius: 20px; font-size: 11.5px; font-weight: 600; }
+.badge-green { background: var(--green-dim); color: var(--green); }
+.badge-yellow { background: var(--yellow-dim); color: var(--yellow); }
+
+#toast { position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%); background: var(--surface3); color: var(--text); padding: 12px 22px; border-radius: 30px; opacity: 0; transition: 0.3s; z-index: 1000; }
+#toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+
+<nav class="sidebar">
+  <div class="logo"><div class="logo-text">Fru<span>zz</span></div></div>
+  <div class="nav-item active" onclick="showPage('overview')">📊 نظرة عامة</div>
+  <div class="nav-item" onclick="showPage('purchase')">🛒 تسجيل مشتريات</div>
+  <div class="nav-item" onclick="showPage('yield')">❄️ حساب الناتج</div>
+  <div class="nav-item" onclick="showPage('history')">📋 سجل العمليات</div>
+</nav>
+
+<main class="main">
+  <div class="page active" id="page-overview">
+    <h1 style="margin-bottom:20px">نظرة عامة 👋</h1>
+    <div class="stats-grid">
+      <div class="stat-card"><div style="color:var(--text3)">إجمالي العمليات</div><div class="stat-value" id="stat-total">0</div></div>
+      <div class="stat-card"><div style="color:var(--text3)">عمليات مقفلة</div><div class="stat-value" id="stat-closed" style="color:var(--green)">0</div></div>
+      <div class="stat-card"><div style="color:var(--text3)">دفعات معلقة</div><div class="stat-value" id="stat-pending" style="color:var(--yellow)">0</div></div>
+    </div>
+    <div class="card">
+      <h3 style="margin-bottom:15px">آخر العمليات المزامنة</h3>
+      <table>
+        <thead><tr><th>المنتج</th><th>الحالة</th><th>التاريخ</th></tr></thead>
+        <tbody id="overview-table"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="page" id="page-purchase">
+    <h1>تسجيل مشتريات 🛒</h1>
+    <div class="card">
+      <div class="form-grid">
+        <div class="form-group"><label>التصنيف</label><select id="p-category"><option value="fruits">فواكه</option><option value="sweets">حلويات</option><option value="chocolate">شوكولاتة</option><option value="icecream">آيسكريم</option></select></div>
+        <div class="form-group"><label>اسم المنتج</label><input type="text" id="p-product" placeholder="مثلاً: سنيكرز"></div>
+        <div class="form-group"><label>المبلغ المدفوع</label><input type="number" id="p-price" placeholder="ريال"></div>
+        <div class="form-group"><label>الكمية (كرتون/كيلو)</label><input type="number" id="p-qty" placeholder="مثلاً: 5"></div>
+      </div>
+      <button class="btn btn-primary" onclick="saveToFirebase()">💾 حفظ وإرسال للسحاب</button>
+    </div>
+  </div>
+
+  <div class="page" id="page-yield">
+    <h1>حساب الناتج ❄️</h1>
+    <div class="card"><div id="yield-list">تحميل الدفعات المعلقة...</div></div>
+  </div>
+
+  <div class="page" id="page-history">
+    <h1>سجل العمليات 📋</h1>
+    <div class="card"><table><thead><tr><th>المنتج</th><th>التكلفة</th><th>الربح</th></tr></thead><tbody id="history-table"></tbody></table></div>
+  </div>
+</main>
+
+<div id="toast"></div>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+  import { getFirestore, collection, addDoc, getDocs, query, orderBy, onSnapshot } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+  // إعداداتك الخاصة (Your Config)
+  const firebaseConfig = {
+    apiKey: "AIzaSyC8sTDgVASAjyjZ2dnaL-2B5lYRqpDR2Vo",
+    authDomain: "fruzz-1.firebaseapp.com",
+    projectId: "fruzz-1",
+    storageBucket: "fruzz-1.firebasestorage.app",
+    messagingSenderId: "639857449338",
+    appId: "1:639857449338:web:bba539e58f0c939033dec3"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+
+  // وظيفة الحفظ السحابي
+  window.saveToFirebase = async () => {
+    const product = document.getElementById('p-product').value;
+    const price = document.getElementById('p-price').value;
+    const qty = document.getElementById('p-qty').value;
+    const cat = document.getElementById('p-category').value;
+
+    if(!product || !price) { showToast("عبي البيانات يا فيصل!"); return; }
+
+    try {
+      await addDoc(collection(db, "batches"), {
+        product, price: Number(price), qty: Number(qty), category: cat,
+        status: "pending", date: new Date().toISOString()
+      });
+      showToast("✅ تم الحفظ في السحاب!");
+      document.getElementById('p-product').value = '';
+    } catch (e) { showToast("خطأ في الاتصال!"); }
+  }
+
+  // المزامنة اللحظية للبيانات
+  onSnapshot(query(collection(db, "batches"), orderBy("date", "desc")), (snapshot) => {
+    const data = snapshot.docs.map(doc => doc.data());
+    renderData(data);
+  });
+
+  function renderData(data) {
+    document.getElementById('stat-total').innerText = data.length;
+    document.getElementById('stat-pending').innerText = data.filter(d => d.status === 'pending').length;
+    
+    const table = document.getElementById('overview-table');
+    table.innerHTML = data.slice(0, 5).map(d => `
+      <tr><td>${d.product}</td><td><span class="badge ${d.status==='pending'?'badge-yellow':'badge-green'}">${d.status}</span></td><td>${new Date(d.date).toLocaleDateString('ar-SA')}</td></tr>
+    `).join('');
+  }
+
+  window.showPage = (name) => {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    document.getElementById('page-' + name).classList.add('active');
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.innerText = msg; t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 3000);
+  }
+</script>
+</body>
+</html>
